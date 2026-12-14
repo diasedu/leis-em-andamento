@@ -1,6 +1,12 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from src.configs.config_votacao import ConfigVotacao
 from src.conexao_banco_dados import ConexaoBancoDados
-from src.registrador_de_erros import RegistradorDeErros
+from src.registrador_de_log import RegistradorDeLog
+from src.verificador_de_identificadores_existentes import VerificadorDeIdentificadoresExistentes
 
 
 class PipelineVotacaoSenado:
@@ -8,27 +14,63 @@ class PipelineVotacaoSenado:
 
     NOME_SCHEMA = "votacao_senado"
     NOME_TABELA = "votacao_senado"
+    NOME_COLUNA_IDENTIFICADOR = "identificacao"
 
     def __init__(self):
         self.config_votacao = ConfigVotacao()
         self.banco = ConexaoBancoDados()
-        self.registrador_de_erros = RegistradorDeErros()
+        self.registrador_de_log = RegistradorDeLog()
+        self.verificador = VerificadorDeIdentificadoresExistentes(
+            self.banco, self.NOME_SCHEMA, self.NOME_TABELA, self.NOME_COLUNA_IDENTIFICADOR
+        )
 
     def executar(self):
         try:
-            votacoes = self.config_votacao.executar_busca()
+            identificadores_existentes = self.verificador.buscar_todos_identificadores_existentes()
 
-            self.gravar_votacoes(votacoes)
+            votacoes = self.config_votacao.executar_busca()
+            votacoes_sem_duplicatas = self.remover_votacoes_duplicadas(votacoes)
+
+            votacoes_novas = self.filtrar_votacoes_novas(votacoes_sem_duplicatas, identificadores_existentes)
+
+            self.gravar_votacoes(votacoes_novas)
         except Exception as erro:
-            self.registrador_de_erros.registrar_erro("Falha ao executar o pipeline de votação do Senado", erro)
+            self.registrador_de_log.registrar_erro("Falha ao executar o pipeline de votação do Senado", erro)
             raise
         finally:
             self.banco.desconectar()
 
-    def gravar_votacoes(self, votacoes):
-        proximo_id = self.obter_proximo_id()
+    def remover_votacoes_duplicadas(self, votacoes):
+        identificacoes_ja_vistas = set()
+        votacoes_sem_duplicatas = []
 
         for votacao in votacoes:
+            identificacao = votacao["identificacao"]
+
+            if identificacao not in identificacoes_ja_vistas:
+                identificacoes_ja_vistas.add(identificacao)
+                votacoes_sem_duplicatas.append(votacao)
+
+        return votacoes_sem_duplicatas
+
+    def filtrar_votacoes_novas(self, votacoes, identificadores_existentes):
+        identificacoes_buscadas = [votacao["identificacao"] for votacao in votacoes]
+
+        resumo = self.verificador.verificar(identificacoes_buscadas, identificadores_existentes)
+
+        self.registrador_de_log.registrar_informacao(resumo.texto_resumo())
+
+        votacoes_novas = []
+        for votacao in votacoes:
+            if votacao["identificacao"] in resumo.identificadores_novos:
+                votacoes_novas.append(votacao)
+
+        return votacoes_novas
+
+    def gravar_votacoes(self, votacoes_novas):
+        proximo_id = self.obter_proximo_id()
+
+        for votacao in votacoes_novas:
             self.gravar_votacao(votacao, proximo_id)
             proximo_id += 1
 
