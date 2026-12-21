@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brasil-verde: #009639;
+  --color-brasil-amarelo: #ffdf00;
+  --color-brasil-azul: #002776;
+}
+
+body {
+  margin: 0;
+}

@@ -2,5 +2,5 @@
 __pycache__/
 *.pyc
 .env
-writable/logs/*.log
+backend/writable/logs/*.log
 .claude
