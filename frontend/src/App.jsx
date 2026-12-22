@@ -32,11 +32,13 @@ function App() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="flex h-dvh flex-col bg-slate-50">
       <Cabecalho />
 
-      <main className="mx-auto max-w-4xl px-6 py-8">
-        {renderizarConteudo({ carregando, mensagemDeErro, leis })}
+      <main className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-4xl px-6 py-8">
+          {renderizarConteudo({ carregando, mensagemDeErro, leis })}
+        </div>
       </main>
     </div>
   )
