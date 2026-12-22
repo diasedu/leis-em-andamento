@@ -1,10 +1,14 @@
 import { useRolagemInfinita } from '../ganchos/useRolagemInfinita.js'
+import CarregandoMais from './CarregandoMais.jsx'
 import CartaoDeLei from './CartaoDeLei.jsx'
 
 const LEIS_POR_PAGINA = 10
 
 function ListaDeLeis({ leis }) {
-  const { quantidadeVisivel, referenciaDoFimDaLista } = useRolagemInfinita(leis.length, LEIS_POR_PAGINA)
+  const { quantidadeVisivel, temMaisItens, referenciaDoFimDaLista } = useRolagemInfinita(
+    leis.length,
+    LEIS_POR_PAGINA,
+  )
 
   const leisVisiveis = leis.slice(0, quantidadeVisivel)
 
@@ -24,8 +28,18 @@ function ListaDeLeis({ leis }) {
         className="h-px"
         aria-hidden="true"
       />
+
+      {renderizarIndicadorDeCarregamento(temMaisItens)}
     </section>
   )
+}
+
+function renderizarIndicadorDeCarregamento(temMaisItens) {
+  if (!temMaisItens) {
+    return null
+  }
+
+  return <CarregandoMais />
 }
 
 export default ListaDeLeis

@@ -39,5 +39,5 @@ export function useRolagemInfinita(totalDeItens, itensPorPagina) {
     }
   }, [quantidadeVisivel, temMaisItens, itensPorPagina])
 
-  return { quantidadeVisivel, referenciaDoFimDaLista }
+  return { quantidadeVisivel, temMaisItens, referenciaDoFimDaLista }
 }
