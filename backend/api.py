@@ -73,6 +73,9 @@ def listar_leis_em_andamento():
 
     return JSONResponse(status_code=200, content=leis)
 
+@app.get("/health")
+def verificar_health():
+    return JSONResponse(status_code=200, content={"status": "Ok"})
 
 def executar_servidor():
     import uvicorn
