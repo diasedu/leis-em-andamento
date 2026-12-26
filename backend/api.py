@@ -33,7 +33,7 @@ class ConsultaLeisEmAndamento:
 
     def buscar_linhas(self):
         consulta = f"""
-            SELECT identificacao, ano, ementa, TO_CHAR(data_apresentacao, 'DD/MM/YYYY') AS data_apresentacao
+            SELECT identificacao, ano, ementa, TO_CHAR(data_apresentacao, 'DD/MM/YYYY') AS data_apresentacao, resumo
             FROM {self.NOME_SCHEMA}.{self.NOME_TABELA}
             ORDER BY ano DESC
         """
@@ -54,6 +54,7 @@ class ConsultaLeisEmAndamento:
             "ano": linha[1],
             "ementa": linha[2],
             "data_apresentacao": linha[3],
+            "resumo": linha[4]
         }
 
 

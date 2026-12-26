@@ -1,4 +1,22 @@
 const CAMINHO_ENDPOINT_LEIS = '/api/leis-em-andamento'
+const RESUMO_VAZIO = { resumo: null, exemplos: [] }
+
+function interpretarResumo(resumoBruto) {
+  if (!resumoBruto) {
+    return RESUMO_VAZIO
+  }
+
+  try {
+    const resumoInterpretado = JSON.parse(resumoBruto)
+
+    return {
+      resumo: resumoInterpretado.resumo ?? null,
+      exemplos: resumoInterpretado.exemplos ?? [],
+    }
+  } catch {
+    return RESUMO_VAZIO
+  }
+}
 
 function converterParaFormatoDoFrontend(lei) {
   return {
@@ -6,6 +24,7 @@ function converterParaFormatoDoFrontend(lei) {
     ano: lei.ano,
     ementa: lei.ementa,
     dataApresentacao: lei.data_apresentacao,
+    resumo: interpretarResumo(lei.resumo),
   }
 }
 

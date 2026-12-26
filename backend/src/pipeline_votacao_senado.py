@@ -1,5 +1,9 @@
+import json
 import sys
 from pathlib import Path
+import os
+
+from openai import OpenAI
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -33,7 +37,9 @@ class PipelineVotacaoSenado:
 
             votacoes_novas = self.filtrar_votacoes_novas(votacoes_sem_duplicatas, identificadores_existentes)
 
-            self.gravar_votacoes(votacoes_novas)
+            votacoes_resumidas = self.resumir_votacoes(votacoes_novas)
+
+            self.gravar_votacoes(votacoes_resumidas)
         except Exception as erro:
             self.registrador_de_log.registrar_erro("Falha ao executar o pipeline de votação do Senado", erro)
             raise
@@ -82,8 +88,9 @@ class PipelineVotacaoSenado:
 
     def gravar_votacao(self, votacao, id_votacao):
         consulta = f"""
-            INSERT INTO {self.NOME_SCHEMA}.{self.NOME_TABELA} (id, identificacao, ementa, ano, data_apresentacao)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO {self.NOME_SCHEMA}.{self.NOME_TABELA} 
+                (id, identificacao, ementa, ano, data_apresentacao, resumo)
+            VALUES (%s, %s, %s, %s, %s, %s)
         """
 
         parametros = (
@@ -92,9 +99,45 @@ class PipelineVotacaoSenado:
             votacao["ementa"],
             int(votacao["ano"]),
             votacao["data_apresentacao"],
+            votacao["resumo"]
         )
 
         self.banco.executar_consulta(consulta, parametros)
+
+    def resumir_votacoes(self, votacoes):
+        for votacao in votacoes:
+            resumo = self.gerar_resumo(votacao["ementa"])
+            votacao["resumo"] = json.dumps(resumo, ensure_ascii=False)
+
+        return votacoes
+
+    def gerar_resumo(self, ementa):
+        resposta = OpenAI(api_key=os.environ["OPENAI_API_KEY"]).chat.completions.create(
+            model="gpt-4o-mini",
+            response_format={"type": "json_object"},
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "Resuma a ementa em português, em linguagem simples e amigável, "
+                        "para uma pessoa leiga que não entende de termos jurídicos. "
+                        "Evite juridiquês: explique a ideia com palavras do dia a dia. "
+                        "Também forneça até 3 exemplos práticos, concretos e do cotidiano, "
+                        "mostrando como isso afetaria a vida de alguém — escritos na mesma "
+                        "linguagem simples do resumo, sem termos jurídicos. "
+                        'Responda somente com JSON válido contendo "resumo" (texto) '
+                        'e "exemplos" (lista de textos com no máximo 3 itens).'
+                    ),
+                },
+                {"role": "user", "content": ementa},
+            ],
+        )
+
+        resultado = json.loads(resposta.choices[0].message.content)
+        return {
+            "resumo": resultado["resumo"],
+            "exemplos": resultado["exemplos"][:3],
+        }
 
 
 def executar_pipeline_votacao_senado():

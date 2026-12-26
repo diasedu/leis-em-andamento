@@ -9,3 +9,5 @@ CREATE TABLE IF NOT EXISTS votacao_senado.votacao_senado (
     ano               INTEGER,
     data_apresentacao DATE
 );
+
+ALTER TABLE votacao_senado.votacao_senado ADD COLUMN IF NOT EXISTS resumo TEXT;
